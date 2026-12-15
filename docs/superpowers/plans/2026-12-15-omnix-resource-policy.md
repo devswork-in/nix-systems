@@ -35,6 +35,12 @@ Acceptance: no lost desktop feature, no new failed unit, no unexpected OOM, no i
 
 Sequential rollout: (1) this evidence/plan; (2) build concurrency only; (3) store retention/thresholds only after protected fallback; (4) maintenance report mode and fixture tests; (5) approved native cache pruning; (6) one optional service/package per commit. Scheduler changes and gesture trials only if their prerequisite measurements demonstrate a problem. Review each diff, run focused checks plus repository gates, and let operator activate. No speed or UX claims until actual trials pass.
 
+## Execution status and blockers
+
+- Build policy implemented in commit `5107f51`: two derivations, four requested cores per derivation. All-system checks, evaluation and online full build passed; operator activation and representative workload comparison remain pending. Do not infer lower total CPU or power consumption.
+- Existing screenshot cleanup failure confirmed from the user journal: `env: bash: No such file or directory` (exit 127). `scheduled-scripts/scripts/cleanup-screenshots.sh` uses an env Bash shebang; `modules/core/command-scheduler/command-scheduler.nix` executes the raw script without an explicit Bash runtime. Repair would activate deletion of matching screenshots older than 30 days. Do not silently enable it: approve personal-file retention first, test only disposable fixtures and keep changes separate from resource tuning.
+- Do not expand implementation past the live measurement gate solely because evaluation/build passes. Outstanding inputs: operator activation and representative browser/build test; package/workflow choices; explicit approval of deletion policy; verification/protection of a known-good boot fallback before GC retention changes. Current kernel files remain separately staged and must not enter resource commits.
+
 ## 0. Baseline and rollback
 
 - [ ] Keep staged kernel changes separate. Record the running, booted and previous known-good systems. Verify a bootable fallback exists and is protected from generation expiry before relying on GC. Check boot partition capacity. Don't change kernel, TLP, swap, hibernation or touchpad hooks during comparison.
