@@ -419,3 +419,10 @@ window-rule {
     match app-id="(?i)^voquill$"
     open-floating true
 }
+
+// NectarLink Nectar Island floating window
+window-rule {
+    match app-id="^nectarlink$" title="^Nectar Island"
+    open-floating true
+    default-floating-position x=0 y=8 relative-to="top"
+}
