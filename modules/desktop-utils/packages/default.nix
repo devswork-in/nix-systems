@@ -7,6 +7,7 @@
     ./comma.nix
     ./google-chrome.nix
     ./oci.nix
+    ./vlc.nix
   ];
 
   # Add only desktop-specific packages
@@ -19,7 +20,6 @@
     (pre-commit.override {
       dotnet-sdk = pkgs.writeShellScriptBin "dotnet" "echo 'fake dotnet SDK for pre-commit override'";
     })
-    vlc
     # telegram-desktop
     ncftp
     capitaine-cursors

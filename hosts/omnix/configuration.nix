@@ -38,6 +38,7 @@
     ../../modules/desktop-utils/packages/comma.nix
     ../../modules/desktop-utils/packages/google-chrome.nix
     ../../modules/desktop-utils/packages/oci.nix
+    ../../modules/desktop-utils/packages/vlc.nix
   ];
 
   programs.nix-index-database.comma.enable = true;
