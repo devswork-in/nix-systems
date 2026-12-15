@@ -9,6 +9,7 @@
     ./fonts.nix
     ./fzf.nix
     ./git.nix
+    ./libclang.nix
     ./mcfly.nix
     ./monocle.nix
     ./nix-index.nix
@@ -24,7 +25,6 @@
     wget
     github-cli
     aria2
-    libclang
     gcc
     gnumake
     ripgrep

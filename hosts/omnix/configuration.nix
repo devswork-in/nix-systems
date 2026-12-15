@@ -33,6 +33,7 @@
 
   disabledModules = [
     ../../modules/apps/appimages/orca.nix
+    ../../modules/core/packages/libclang.nix
     ../../modules/core/packages/nix-index.nix
     ../../modules/desktop-utils/packages/comma.nix
     ../../modules/desktop-utils/packages/google-chrome.nix
