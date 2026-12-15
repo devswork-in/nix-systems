@@ -43,6 +43,15 @@
   programs.nix-index.package =
     (import inputs.nix-index-database { inherit pkgs; }).nix-index-with-small-db;
 
+  # Drop prettybat on Omnix (pulls rustc + rustc-bootstrap + clang-tools);
+  # keep the remaining bat-extras and run prettybat on demand via comma.
+  programs.bat.extraPackages = lib.mkForce (with pkgs.bat-extras; [
+    batgrep
+    batman
+    batwatch
+    batdiff
+  ]);
+
   # Disable GDM - using TTY auto-login with session-manager
   services.displayManager.gdm.enable = lib.mkForce false;
 
