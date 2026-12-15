@@ -35,6 +35,12 @@ Acceptance: no lost desktop feature, no new failed unit, no unexpected OOM, no i
 
 Sequential rollout: (1) this evidence/plan; (2) build concurrency only; (3) store retention/thresholds only after protected fallback; (4) maintenance report mode and fixture tests; (5) approved native cache pruning; (6) one optional service/package per commit. Scheduler changes and gesture trials only if their prerequisite measurements demonstrate a problem. Review each diff, run focused checks plus repository gates, and let operator activate. No speed or UX claims until actual trials pass.
 
+## Evaluated service inventory — follow-up
+
+Evaluated Omnix options confirm Docker is disabled (`virtualisation.docker.enable = false`, `enableOnBoot = false`), libvirtd is enabled, Steam is enabled, and Ollama is wanted by `multi-user.target`. Importing Docker configuration does not imply an active Docker daemon. Do not implement Docker socket activation as an optimization here. Existing container storage can belong to other engines and must be inspected independently.
+
+`hosts/omnix/ollama.nix` claims startup is disabled, but `services.ollama.enable = true` generates a boot dependency. Its explicit `OLLAMA_KEEP_ALIVE = "15m"` may retain loaded models longer than the default mentioned in its comment; unloaded service RSS alone is not representative. Candidate trial: remove only boot wantedBy while retaining the service, client and model files, after verifying automatic/API clients and a convenient start path. Trial cold start and API use before acceptance; do not silently replace always-available inference with manual sudo. Leave GPU memory/firmware settings alone: this laptop has 13 GiB usable RAM and a shared-memory GPU, so generic large VRAM recommendations are inappropriate without testing.
+
 ## Execution status and blockers
 
 - Build policy implemented in commit `5107f51`: two derivations, four requested cores per derivation. All-system checks, evaluation and online full build passed; operator activation and representative workload comparison remain pending. Do not infer lower total CPU or power consumption.
