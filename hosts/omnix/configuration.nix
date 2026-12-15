@@ -55,6 +55,9 @@
   # Disable GDM - using TTY auto-login with session-manager
   services.displayManager.gdm.enable = lib.mkForce false;
 
+  # Orca is excluded on Omnix; disable speech-dispatcher to drop mbrola-voices (~700 MiB)
+  services.speechd.enable = lib.mkForce false;
+
   # System-specific hostname (overrides profile default)
   networking.hostName = "omnix";
 
