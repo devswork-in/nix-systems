@@ -64,6 +64,10 @@
       url = "github:creator54/awrit";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    nectarlink = {
+      url = "github:thtbee/nectarlink/v0.1.7";
+    };
   };
 
   outputs = { self, nixpkgs, nixpkgs-unstable, nix-flatpak, nix-snapd, nur

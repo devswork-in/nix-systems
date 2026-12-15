@@ -18,6 +18,7 @@
 
     # Omnix services
     inputs.nix-index-database.nixosModules.default
+    ../../modules/apps/nectarlink.nix
     ../../modules/desktop-utils/packages/google-chrome-on-demand.nix
     ../../modules/services/steam.nix
     ../../modules/services/virtManager.nix
