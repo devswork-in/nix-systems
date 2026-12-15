@@ -40,6 +40,8 @@
   ];
 
   programs.nix-index-database.comma.enable = true;
+  programs.nix-index.package =
+    (import inputs.nix-index-database { inherit pkgs; }).nix-index-with-small-db;
 
   # Disable GDM - using TTY auto-login with session-manager
   services.displayManager.gdm.enable = lib.mkForce false;
