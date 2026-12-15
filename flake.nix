@@ -4,6 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs-kernel.url = "github:NixOS/nixpkgs/nixos-unstable";
+    skwd-wall.url = "github:liixini/skwd-wall/3f80b1922aa6674065970dc6b78fc948960e84d5";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
     flake-compat.url = "github:edolstra/flake-compat";

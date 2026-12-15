@@ -1,5 +1,8 @@
 { config, pkgs, lib, userConfig, inputs, ... }:
 
+let
+  skwd = inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system};
+in
 {
 
   # Import common Wayland components and Niri-specific modules
@@ -78,6 +81,17 @@
     };
   };
 
+  systemd.user.services.skwd-walld = {
+    description = "Wallpaper backend";
+    partOf = [ "graphical-session.target" ];
+    after = [ "graphical-session.target" ];
+    path = [ skwd.skwd-paper ];
+    serviceConfig = {
+      ExecStart = "${skwd.skwd-deck}/bin/skwd-walld";
+      Restart = "on-failure";
+    };
+  };
+
   # System packages (Niri-specific and general Wayland tools)
   environment.systemPackages = with pkgs; [
     imv
@@ -94,16 +108,36 @@
     imagemagick
     (pkgs.callPackage ../../../core/packages/swiv.nix {})
     (pkgs.callPackage ../../../core/packages/niri-sidebar.nix {})
-    (pkgs.writeShellScriptBin "random-wallpaper" ''
-      # Kill any existing wallpaper processes (static and live)
-      ${pkgs.procps}/bin/pkill swaybg || true
-      ${pkgs.procps}/bin/pkill mpvpaper || true
-      ${pkgs.procps}/bin/pkill mpv || true
-      WALLPAPER=$(find ~/Wallpapers -type f \( -name '*.jpg' -o -name '*.png' \) | ${pkgs.coreutils}/bin/shuf -n 1)
-      ln -sf "$WALLPAPER" ~/.current_wallpaper
-      ${pkgs.swaybg}/bin/swaybg -m fill -i "$WALLPAPER" &
+    skwd.skwd-wall-v2
+    skwd.skwd-deck
+    skwd.skwd-paper
+    (pkgs.writeShellScriptBin "wallpaper-start" ''
+      set -euo pipefail
+      dir="''${XDG_CONFIG_HOME:-$HOME/.config}/skwd-wall-v2"
+      ${pkgs.coreutils}/bin/mkdir -p "$dir" "$HOME/Wallpapers"
+      if [ ! -e "$dir/config.json" ]; then
+        ${pkgs.jq}/bin/jq -n --arg path "$HOME/Wallpapers" '{paths: {wallpaper: $path}}' > "$dir/config.json"
+      fi
+      ${pkgs.systemd}/bin/systemctl --user start skwd-walld.service
+      for attempt in {1..50}; do
+        if ${skwd.skwd-deck}/bin/skwd-helm list --json > /dev/null 2>&1; then
+          exit 0
+        fi
+        ${pkgs.coreutils}/bin/sleep 0.1
+      done
+      echo "Wallpaper backend did not become ready" >&2
+      exit 1
     '')
-    (pkgs.writeShellScriptBin "wallpaper-selector" (builtins.readFile ../../../core/configs/common/scripts/wallpaper-selector))
+    (pkgs.writeShellScriptBin "random-wallpaper" ''
+      set -euo pipefail
+      wallpaper-start
+      exec ${skwd.skwd-deck}/bin/skwd-helm random --type static
+    '')
+    (pkgs.writeShellScriptBin "wallpaper-selector" ''
+      set -euo pipefail
+      wallpaper-start
+      exec ${skwd.skwd-wall-v2}/bin/skwd-wall-v2
+    '')
     inputs.livewall.packages.${pkgs.stdenv.hostPlatform.system}.default
     niri
     networkmanagerapplet
