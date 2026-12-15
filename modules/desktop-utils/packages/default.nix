@@ -4,6 +4,7 @@
 {
   imports = [
     ../../core/packages # Import common packages
+    ./oci.nix
   ];
 
   # Add only desktop-specific packages
@@ -33,7 +34,6 @@
     ueberzug
     qbittorrent
     cmus
-    oci-cli
     conky
     gromit-mpx
     pup

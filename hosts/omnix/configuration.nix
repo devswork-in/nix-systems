@@ -28,7 +28,10 @@
     # ../../modules/apps/voquill
   ];
 
-  disabledModules = [ ../../modules/apps/appimages/orca.nix ];
+  disabledModules = [
+    ../../modules/apps/appimages/orca.nix
+    ../../modules/desktop-utils/packages/oci.nix
+  ];
 
   # Disable GDM - using TTY auto-login with session-manager
   services.displayManager.gdm.enable = lib.mkForce false;
