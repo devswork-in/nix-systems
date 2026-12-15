@@ -2,6 +2,16 @@
 
 let
   skwd = inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system};
+  syncWallpaper = pkgs.writeShellScript "sync-wallpaper" ''
+    set -euo pipefail
+    case "''${1:-}" in
+      *.png|*.jpg|*.jpeg|*.webp)
+        if [ -f "$1" ]; then
+          ${pkgs.coreutils}/bin/ln -sfn -- "$1" "$HOME/.current_wallpaper"
+        fi
+        ;;
+    esac
+  '';
 in
 {
 
@@ -85,10 +95,23 @@ in
     description = "Wallpaper backend";
     partOf = [ "graphical-session.target" ];
     after = [ "graphical-session.target" ];
+    wants = [ "wallpaper-sync.service" ];
     path = [ skwd.skwd-paper ];
     serviceConfig = {
       ExecStart = "${skwd.skwd-deck}/bin/skwd-walld";
       Restart = "on-failure";
+    };
+  };
+
+  systemd.user.services.wallpaper-sync = {
+    description = "Synchronize wallpaper for screen locking";
+    partOf = [ "skwd-walld.service" ];
+    after = [ "skwd-walld.service" ];
+    path = [ pkgs.util-linux pkgs.bash ];
+    serviceConfig = {
+      ExecStart = "${skwd.skwd-deck}/bin/skwd-helm watch --exec '${syncWallpaper} %path%'";
+      Restart = "on-failure";
+      RestartSec = 1;
     };
   };
 
@@ -121,6 +144,7 @@ in
       ${pkgs.systemd}/bin/systemctl --user start skwd-walld.service
       for attempt in {1..50}; do
         if ${skwd.skwd-deck}/bin/skwd-helm list --json > /dev/null 2>&1; then
+          ${pkgs.systemd}/bin/systemctl --user start wallpaper-sync.service
           exit 0
         fi
         ${pkgs.coreutils}/bin/sleep 0.1
