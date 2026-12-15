@@ -21,7 +21,7 @@
     ../../modules/apps/nectarlink.nix
     ../../modules/desktop-utils/packages/google-chrome-on-demand.nix
     ../../modules/services/steam.nix
-    ../../modules/services/virtManager.nix
+    # ../../modules/services/virtManager.nix # Disabled on Omnix (~1.04 GiB); re-enable when local VMs are needed
     ../../modules/desktops/wayland/niri
     ../../modules/desktop-utils/services.nix
     ../../modules/desktop-utils/plymouth.nix
