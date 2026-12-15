@@ -5,6 +5,7 @@
   imports = [
     ../../core/packages # Import common packages
     ./comma.nix
+    ./google-chrome.nix
     ./oci.nix
   ];
 
@@ -47,8 +48,6 @@
     xdotool # Required for fusuma touchpad gestures
     # (kodi.withPackages
     #   (p: with p; [ inputstream-adaptive pvr-iptvsimple inputstreamhelper ]))
-    #ref https://discourse.nixos.org/t/google-chrome-not-working-after-recent-nixos-rebuild/43746/8
-    google-chrome
 
     # LLM token optimization proxy
     (pkgs.callPackage ../../core/packages/rtk.nix {})

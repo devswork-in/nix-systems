@@ -18,6 +18,7 @@
 
     # Omnix services
     inputs.nix-index-database.nixosModules.default
+    ../../modules/desktop-utils/packages/google-chrome-on-demand.nix
     ../../modules/services/steam.nix
     ../../modules/services/virtManager.nix
     ../../modules/desktops/wayland/niri
@@ -33,6 +34,7 @@
     ../../modules/apps/appimages/orca.nix
     ../../modules/core/packages/nix-index.nix
     ../../modules/desktop-utils/packages/comma.nix
+    ../../modules/desktop-utils/packages/google-chrome.nix
     ../../modules/desktop-utils/packages/oci.nix
   ];
 
