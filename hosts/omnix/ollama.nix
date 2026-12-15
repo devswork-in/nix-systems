@@ -15,7 +15,7 @@
   #
   # Service is disabled at boot to improve boot time
   # To start when needed: sudo systemctl start ollama
-  # To enable at boot: Set enable = true below
+  # To enable at boot: remove the systemd.services.ollama.wantedBy override below
   
   services.ollama = {
     enable = true;
@@ -48,7 +48,10 @@
   };
 
   users.users.ollama.createHome = true;
-  systemd.services.ollama.serviceConfig.ProtectHome = lib.mkForce "read-only";
+  systemd.services.ollama = {
+    wantedBy = lib.mkForce [ ];
+    serviceConfig.ProtectHome = lib.mkForce "read-only";
+  };
   
   # Verification commands after starting service:
   # 1. Check ROCm detection: rocminfo | grep -A 10 "Agent 2"
