@@ -11,6 +11,7 @@
     ./git.nix
     ./mcfly.nix
     ./monocle.nix
+    ./nix-index.nix
     ./nnn.nix
     ./nvim.nix
   ];
@@ -37,7 +38,6 @@
     xclip
     dig
     pciutils
-    nix-index
     entr
     imgp
     recode

@@ -35,6 +35,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nix-index-database = {
+      url = "github:nix-community/nix-index-database";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     nix-repo-sync = {
       url = "github:Creator54/nix-repo-sync";
       inputs.nixpkgs.follows = "nixpkgs";

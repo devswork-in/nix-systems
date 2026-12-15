@@ -17,6 +17,7 @@
     ../../modules/core/services/rtk-setup.nix
 
     # Omnix services
+    inputs.nix-index-database.nixosModules.default
     ../../modules/services/steam.nix
     ../../modules/services/virtManager.nix
     ../../modules/desktops/wayland/niri
@@ -30,8 +31,12 @@
 
   disabledModules = [
     ../../modules/apps/appimages/orca.nix
+    ../../modules/core/packages/nix-index.nix
+    ../../modules/desktop-utils/packages/comma.nix
     ../../modules/desktop-utils/packages/oci.nix
   ];
+
+  programs.nix-index-database.comma.enable = true;
 
   # Disable GDM - using TTY auto-login with session-manager
   services.displayManager.gdm.enable = lib.mkForce false;

@@ -4,6 +4,7 @@
 {
   imports = [
     ../../core/packages # Import common packages
+    ./comma.nix
     ./oci.nix
   ];
 
@@ -20,7 +21,6 @@
     vlc
     # telegram-desktop
     ncftp
-    comma
     capitaine-cursors
     fortune
     file
