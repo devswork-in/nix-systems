@@ -2,6 +2,21 @@
 
 let
   skwd = inputs.skwd-wall.packages.${pkgs.stdenv.hostPlatform.system};
+  livewallUpstream = inputs.livewall.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  livewallScoped = pkgs.runCommand "livewall-scoped-${livewallUpstream.version or "0.1.0"}" { } ''
+    mkdir -p "$out/bin" "$out/lib"
+    cp -r "${livewallUpstream}/lib/." "$out/lib/"
+    ln -s "${livewallUpstream}/bin/livewall" "$out/bin/livewall"
+    ln -s "${livewallUpstream}/bin/.livewall-wrapped" "$out/bin/.livewall-wrapped"
+    substitute "${./livewall-control.sh}" "$out/bin/.livewall-control-wrapped" \
+      --replace-fail "@bash@" "${pkgs.bash}/bin/bash" \
+      --replace-fail "@systemctl@" "${pkgs.systemd}/bin/systemctl" \
+      --replace-fail "@skwdHelm@" "${skwd.skwd-deck}/bin/skwd-helm"
+    chmod +x "$out/bin/.livewall-control-wrapped"
+    substitute "${livewallUpstream}/bin/livewall-control" "$out/bin/livewall-control" \
+      --replace-fail "${livewallUpstream}/bin/.livewall-control-wrapped" "$out/bin/.livewall-control-wrapped"
+    chmod +x "$out/bin/livewall-control"
+  '';
   syncWallpaper = pkgs.writeShellScript "sync-wallpaper" ''
     set -euo pipefail
     case "''${1:-}" in
@@ -136,15 +151,19 @@ in
     skwd.skwd-paper
     (pkgs.writeShellScriptBin "wallpaper-start" ''
       set -euo pipefail
+      systemctl_bin="''${WALLPAPER_SYSTEMCTL:-${pkgs.systemd}/bin/systemctl}"
+      helm_bin="''${WALLPAPER_SKWD_HELM:-${skwd.skwd-deck}/bin/skwd-helm}"
+      livewall_ctrl="''${WALLPAPER_LIVEWALL_CONTROL:-${livewallScoped}/bin/livewall-control}"
+      "$livewall_ctrl" stop-wallpaper > /dev/null 2>&1 || true
       dir="''${XDG_CONFIG_HOME:-$HOME/.config}/skwd-wall-v2"
       ${pkgs.coreutils}/bin/mkdir -p "$dir" "$HOME/Wallpapers"
       if [ ! -e "$dir/config.json" ]; then
         ${pkgs.jq}/bin/jq -n --arg path "$HOME/Wallpapers" '{paths: {wallpaper: $path}}' > "$dir/config.json"
       fi
-      ${pkgs.systemd}/bin/systemctl --user start skwd-walld.service
+      "$systemctl_bin" --user start skwd-walld.service
       for attempt in {1..50}; do
-        if ${skwd.skwd-deck}/bin/skwd-helm list --json > /dev/null 2>&1; then
-          ${pkgs.systemd}/bin/systemctl --user start wallpaper-sync.service
+        if "$helm_bin" list --json > /dev/null 2>&1; then
+          "$systemctl_bin" --user start wallpaper-sync.service
           exit 0
         fi
         ${pkgs.coreutils}/bin/sleep 0.1
@@ -165,7 +184,7 @@ in
       fi
       exec ${skwd.skwd-wall-v2}/bin/skwd-wall-v2
     '')
-    inputs.livewall.packages.${pkgs.stdenv.hostPlatform.system}.default
+    livewallScoped
     niri
     networkmanagerapplet
     pavucontrol
