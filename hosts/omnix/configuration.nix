@@ -91,7 +91,7 @@
   # Enable fstrim for SSD performance
   services.fstrim.enable = true;
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = inputs.nixpkgs-kernel.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_testing;
 
   # Enable QEMU binfmt emulation for cross-architecture builds (e.g., aarch64)
   # Required for building phoenix-arm (aarch64-linux) images on omnix (x86_64-linux)
