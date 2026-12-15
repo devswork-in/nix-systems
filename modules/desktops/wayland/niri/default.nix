@@ -160,6 +160,9 @@ in
     (pkgs.writeShellScriptBin "wallpaper-selector" ''
       set -euo pipefail
       wallpaper-start
+      if ${skwd.skwd-deck}/bin/skwd-helm ui toggle > /dev/null 2>&1; then
+        exit 0
+      fi
       exec ${skwd.skwd-wall-v2}/bin/skwd-wall-v2
     '')
     inputs.livewall.packages.${pkgs.stdenv.hostPlatform.system}.default
