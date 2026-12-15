@@ -60,6 +60,9 @@
   };
 
   nix.settings = {
+    # Bound local build contention; cached substitutes remain preferred.
+    max-jobs = 2;
+    cores = 4;
     download-attempts = 10;
     connect-timeout = 30;
   };
