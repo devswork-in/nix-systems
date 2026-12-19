@@ -17,5 +17,5 @@
   # Desktop Docker idles at ~240 MB; start it on demand: systemctl --user start docker
   systemd.user.services.docker.wantedBy =
     lib.mkIf (config.nixSystems.role == "desktop") (lib.mkForce [ ]);
-  environment.systemPackages = with pkgs; [ docker-compose ];
+  environment.systemPackages = lib.mkIf config.virtualisation.docker.enable [ pkgs.docker-compose ];
 }
