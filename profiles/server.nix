@@ -38,8 +38,9 @@
 
   # System packages
   environment.systemPackages = with pkgs; [
+    bubblewrap
     kitty.terminfo
-    nodejs_22
+    nodejs
   ];
 
   # Networking configuration for servers
