@@ -23,6 +23,7 @@
         "https://nix-community.cachix.org"
         "https://cache.iog.io"
         "https://numtide.cachix.org"
+        "https://creator54.cachix.org"
       ];
 
       # Trusted public keys for binary caches
@@ -32,6 +33,7 @@
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
         "hydra.iohk.io:f/Ea+s+dFdN+3Y/G+FDgSq+a5NEWhJGzdjvKNGv0/EQ="
         "numtide.cachix.org-1:2ps1kLBUWjxIneOy1Ik6cQjb41X0iXVXeHigGmycPPE="
+        "creator54.cachix.org-1:eDEBQDStJZAq8wWkBByuY3AFeVS1XvLxqAHmpik7QvY="
       ];
 
       # Automatically optimize store by hard-linking identical files

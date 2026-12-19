@@ -181,11 +181,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1795547247,
-        "narHash": "sha256-4gro9JrWA2i6HnERT2fN+eyio14u2VE27xfG6M3l++w=",
+        "lastModified": 1797716339,
+        "narHash": "sha256-y9W8ITaHMT0xhtlh74IQxreBmitUIR2zX8FJKzh8VZE=",
         "owner": "Creator54",
         "repo": "llm-gateway",
-        "rev": "a7da0b04f15be4e63b2aa195e282d659b5985a3f",
+        "rev": "76b84cea9378f52424080d618b88651b721fb8cc",
         "type": "github"
       },
       "original": {

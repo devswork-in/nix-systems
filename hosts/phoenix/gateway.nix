@@ -1,16 +1,22 @@
-{ config, lib, userConfig, ... }:
+{ config, lib, pkgs, inputs, userConfig, ... }:
 {
   # gw: single Rust binary; accounts live in /var/lib/llm-gateway.
   services.llm-gateway = {
     enable     = true;
+    # Built from the input's own nixpkgs pin so the hash matches the CI-built cache.
+    package    = inputs.llm-gateway.packages.${pkgs.stdenv.hostPlatform.system}.default;
     apiKeyFile = "/var/lib/llm-gateway/api-key";
     port       = 10204;
   };
 
+  environment.systemPackages = [
+    config.services.llm-gateway.package
+    pkgs.bun
+  ];
+
   services.nginx.virtualHosts = {
-    # Disable unused vhosts that come from shared website modules.
+    # Disable unused labs vhost from website.nix (only blog + llm are active).
     "labs.${userConfig.user.domain}" = lib.mkForce { };
-    "pg.${userConfig.user.domain}"   = lib.mkForce { };
 
     "llm.${userConfig.user.domain}" = {
       enableACME = userConfig.services.website.https;
