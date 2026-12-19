@@ -25,7 +25,6 @@ in
           fallthrough
         }
         reload
-        log
         errors
       }
     '';

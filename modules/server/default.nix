@@ -21,37 +21,27 @@
     aria2
     fzf
     ripgrep
-    smartmontools
     jq
     eva
     unzip
     fd
     progress
-    lm_sensors
     duf
     gdu
     dig
-    pciutils
-    nix-index
     entr
     glow
     fff
-    acpi
     axel
     python3
     tree
     lsof
     
-    # Website building tools
-    jekyll
-    bundler
-    
-    # bat and extras
+    # bat and extras (omit prettybat to avoid pulling rustc/clang/llvm)
     bat
     bat-extras.batgrep
     bat-extras.batman
     bat-extras.batwatch
-    bat-extras.prettybat
     bat-extras.batdiff
     
     # neovim
