@@ -40,7 +40,8 @@ if test -d ~/.config/env
                         end
                         if string match -q '*$PATH*' $val
                             set val (string replace -a '$PATH' '' -- $val)
-                            set -gx $key $val $$key
+                            set -l path_parts (string split -n ':' -- $val)
+                            set -gx $key $path_parts $$key
                         else
                             set -gx $key $val
                         end
