@@ -7,6 +7,58 @@
     package    = inputs.llm-gateway.packages.${pkgs.stdenv.hostPlatform.system}.default;
     apiKeyFile = "/var/lib/llm-gateway/api-key";
     port       = 10204;
+    settings = {
+      default_provider = "openai";
+      models = {
+        # Only providers without a listing endpoint in gw/src/discover.rs.
+        openai = [ "gpt-6-luna" "gpt-6.1-sol" "gpt-6.2-sol" "gpt-6.3-astra" ];
+        opencode = [ "beam-free" "big-pickle" "deepseek-v4.1-flash-free" "glm-5.3-flash-free" "longcat-2.5-preview-free" "mimo-v2.6-flash-free" "nemotron-3-ultra-free" "nemotron-3.5-lightning-free" "nemotron-3.5-super-vl-free" "space-bunny-free" ];
+        kiro = [ "kiro-auto" "gpt-5.6-sol" "gpt-5.6-terra" "gpt-5.6-luna" "gpt-6-sol" "gpt-6-luna" "gpt-6.1-sol" "claude-sonnet-5.5" "claude-sonnet-5" "claude-opus-5.5" "claude-opus-5" "claude-opus-4.8" "claude-opus-4.7" "claude-opus-4.6" "claude-opus-4.5" "claude-sonnet-4.6" "claude-sonnet-4.5" "claude-sonnet-4.0" "claude-haiku-4.5" "deepseek-3.2" "minimax-m2.5" "minimax-m2.1" "glm-5" "qwen3-coder-next" ];
+      };
+      combos = {
+        failover = {
+          strategy = "failover";
+          targets = [
+            { provider = "openai"; model = "gpt-6-luna"; }
+            { provider = "anthropic"; model = "claude-haiku-4-5"; }
+            { provider = "kiro"; model = "claude-haiku-4.5"; }
+            { provider = "command-code"; model = "deepseek/deepseek-v4.1-flash"; }
+            { provider = "opencode"; model = "deepseek-v4.1-flash-free"; }
+          ];
+        };
+        free = {
+          strategy = "failover";
+          targets = [
+            { provider = "opencode"; model = "deepseek-v4.1-flash-free"; }
+            { provider = "command-code"; model = "recursive/flint-v1.0:free"; }
+            { provider = "opencode"; model = "mimo-v2.6-flash-free"; }
+          ];
+        };
+        cheap = {
+          strategy = "cheapest";
+          targets = [
+            { provider = "opencode"; model = "deepseek-v4.1-flash-free"; }
+            { provider = "command-code"; model = "recursive/flint-v1.0:free"; }
+            { provider = "opencode"; model = "mimo-v2.6-flash-free"; }
+          ];
+        };
+        quota = {
+          strategy = "quota_aware";
+          targets = [
+            { provider = "anthropic"; model = "claude-haiku-4-5"; }
+            { provider = "kiro"; model = "claude-haiku-4.5"; }
+          ];
+        };
+        smart = {
+          strategy = "failover";
+          targets = [
+            { provider = "anthropic"; model = "claude-sonnet-5-5"; }
+            { provider = "openai"; model = "gpt-6.1-sol"; }
+            { provider = "kiro"; model = "claude-sonnet-5.5"; }
+          ];
+        };
+      };
+    };
   };
 
   environment.systemPackages = [
