@@ -14,6 +14,7 @@
   environment.systemPackages = with pkgs; [
     # amp-cli
     bc
+    bubblewrap
     openssl
     # koji
     nodejs

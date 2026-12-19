@@ -556,6 +556,23 @@ def launch_profile(name: str, arguments: list[str]) -> None:
 
     environment = os.environ.copy()
     environment["AGY_PROFILE_LOCK_FD"] = str(lock_file.fileno())
+    target.mkdir(parents=True, exist_ok=True)
+    if shutil.which("bwrap") and os.getuid() != 0:
+        binary = manifest["agy_binary"]
+        command = [
+            "bwrap",
+            "--dev-bind", "/", "/",
+            "--bind", str(state), str(target),
+            "--unshare-user",
+            "--uid", str(os.getuid()),
+            "--gid", str(os.getgid()),
+            "--setenv", "DBUS_SESSION_BUS_ADDRESS", "disabled:",
+            "--unsetenv", "GNOME_KEYRING_CONTROL",
+            "--",
+            binary,
+            *arguments,
+        ]
+        os.execvpe(command[0], command, environment)
     command = [
         "unshare",
         "--user",
