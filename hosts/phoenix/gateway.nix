@@ -73,6 +73,10 @@
     "llm.${userConfig.user.domain}" = {
       enableACME = userConfig.services.website.https;
       forceSSL   = userConfig.services.website.https;
+      # Allow pi's session_id header (underscore) through to gw.
+      extraConfig = ''
+        underscores_in_headers on;
+      '';
       locations."/" = {
         proxyPass       = "http://127.0.0.1:${toString config.services.llm-gateway.port}";
         proxyWebsockets = true;
