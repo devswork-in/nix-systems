@@ -10,7 +10,6 @@
     ./hardware.nix
     ../../modules/core/vars/omnix.nix
     ./hibernation.nix
-    ./fileSystems.nix
 
     # Core session management
     ../../modules/core/session-manager.nix

@@ -9,7 +9,8 @@
 # 4. Fix permissions.
 # 5. Running nixos-install against the specified flake.
 #
-# Usage: ./setup.sh <device> <flake>
+# Usage: ./setup.sh <device> <flake> [--fs ext4|btrfs]
+# btrfs is available for omnix only and installs the omnix-btrfs output.
 #-------------------------------------------------------------------------------
 
 set -o errexit
@@ -36,19 +37,37 @@ err() {
 # Usage / Help
 #---------------------------------------
 usage() {
-  echo "Usage: $0 <device> <flake>"
+  echo "Usage: $0 <device> <flake> [--fs ext4|btrfs]"
   exit 1
 }
 
 #---------------------------------------
 # Check script arguments
 #---------------------------------------
-if [[ $# -ne 2 ]]; then
-  usage
-fi
+FS=ext4
+ARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --fs) [[ $# -ge 2 ]] || usage; FS="$2"; shift 2 ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
 
-DEVICE="$1"
-FLAKE="$2"
+[[ ${#ARGS[@]} -eq 2 ]] || usage
+[[ $FS == ext4 || $FS == btrfs ]] || usage
+
+DEVICE="${ARGS[0]}"
+FLAKE="${ARGS[1]}"
+
+# Settle the flake output before anything destructive.
+if [[ $FS == btrfs ]]; then
+  case "$FLAKE" in
+    omnix | omnix-btrfs) FLAKE=omnix-btrfs ;;
+    *) err "No btrfs variant for '$FLAKE'" ;;
+  esac
+elif [[ $FLAKE == *-btrfs ]]; then
+  err "'$FLAKE' needs --fs btrfs"
+fi
 
 #---------------------------------------
 # Dependency Checks
@@ -86,7 +105,7 @@ log "Repository cloned into /tmp successfully."
 #---------------------------------------
 log "Running mkpart.sh on device: $DEVICE"
 
-if ! echo "yes" | sudo bash "$TMP_DIR/mkpart.sh" "$DEVICE"; then
+if ! sudo bash "$TMP_DIR/mkpart.sh" "$DEVICE" --fs "$FS" </dev/tty; then
   err "mkpart.sh failed."
 fi
 

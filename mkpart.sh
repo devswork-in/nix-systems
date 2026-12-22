@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Script to partition, format and mount drives for a Linux installation
-# Usage: ./mkpart.sh /dev/sdX|/dev/nvmeXnY [unmount|partition|format|verify|mount|all]
+# Usage: ./mkpart.sh /dev/sdX|/dev/nvmeXnY [unmount|partition|format|verify|mount|all] [--fs ext4|btrfs]
+# With --fs btrfs: boot + one btrfs partition with @, @home, @nix, @swap subvolumes.
 #
 # This script handles:
 # - Creating GPT partition table
@@ -38,7 +39,7 @@ exec 2>&1
 set -x
 
 usage() {
-    echo "Usage: $0 /dev/sdX|/dev/nvmeXnY [unmount|partition|format|verify|mount|all]"
+    echo "Usage: $0 /dev/sdX|/dev/nvmeXnY [unmount|partition|format|verify|mount|all] [--fs ext4|btrfs]"
     echo
     echo "Device naming:"
     echo "  SATA drives: /dev/sda, /dev/sdb, etc."
@@ -66,8 +67,13 @@ confirm_action() {
     echo "The script will perform the following actions on $DRIVE:"
     echo "1. Create a new GPT partition table (destroying existing partitions)"
     echo "2. Create a ${BOOT_SIZE} FAT32 boot partition with label $BOOT_LABEL"
-    echo "3. Create an ${ROOT_SIZE} ext4 root partition with label $ROOT_LABEL"
-    echo "4. Create an ext4 home partition using the remaining space with label $HOME_LABEL"
+    if [[ $FS == btrfs ]]; then
+        echo "3. Create one btrfs partition (label $ROOT_LABEL) using the remaining space"
+        echo "4. Create subvolumes @, @home, @nix and @swap"
+    else
+        echo "3. Create an ${ROOT_SIZE} ext4 root partition with label $ROOT_LABEL"
+        echo "4. Create an ext4 home partition using the remaining space with label $HOME_LABEL"
+    fi
     echo "5. Format all partitions (destroying any existing data)"
     echo "6. Verify the partition types and labels"
     echo "7. Mount the partitions to /mnt, /mnt/boot, and /mnt/home"
@@ -82,13 +88,11 @@ confirm_action() {
 unmount_partitions() {
     local DRIVE="$1"
     echo "Unmounting any existing partitions on $DRIVE"
-    local PARTS
-    PARTS=$(ls "${DRIVE}"* 2>/dev/null | grep -E "${DRIVE}[0-9p]+") || true
-    for PART in $PARTS; do
-        if mountpoint -q "$PART"; then
-            umount "$PART" && echo "Unmounted $PART" || echo "Failed to unmount $PART"
-        fi
-    done
+    local TARGET
+    # Deepest first; a failure must stop us before the disk is rewritten.
+    while read -r TARGET; do
+        umount "$TARGET" || error_exit "Failed to unmount $TARGET"
+    done < <(lsblk -nlo MOUNTPOINTS "$DRIVE" | grep '^/' | sort -r)
 }
 
 create_partitions() {
@@ -99,6 +103,11 @@ create_partitions() {
     echo "Creating boot partition (${BOOT_SIZE}, FAT32)"
     parted -s -a optimal "$DRIVE" mkpart primary fat32 0% "$BOOT_SIZE" || error_exit "Failed to create boot partition"
     parted -s "$DRIVE" set 1 boot on || error_exit "Failed to set boot flag on boot partition"
+
+    if [[ $FS == btrfs ]]; then
+        parted -s -a optimal "$DRIVE" mkpart primary btrfs "$BOOT_SIZE" 100% || error_exit "Failed to create btrfs partition"
+        return
+    fi
 
     echo "Creating root partition (${ROOT_SIZE}, ext4)"
     parted -s -a optimal "$DRIVE" mkpart primary ext4 "$BOOT_SIZE" "$(( ${BOOT_SIZE%GB} + ${ROOT_SIZE%GB} ))GB" || error_exit "Failed to create root partition"
@@ -112,8 +121,28 @@ format_partitions() {
     local ROOT_PART="$2"
     local HOME_PART="$3"
 
+    # A reinstall reuses the same offsets; stale signatures would be mounted instead of the new filesystem.
+    # No -f: wipefs must keep refusing mounted partitions.
+    local PART PARTS=("$BOOT_PART" "$ROOT_PART")
+    [[ $FS == ext4 ]] && PARTS+=("$HOME_PART")
+    for PART in "${PARTS[@]}"; do
+        wipefs -a "$PART" || error_exit "Failed to wipe old signatures on $PART"
+    done
+
     echo "Formatting $BOOT_PART as FAT32 with label $BOOT_LABEL"
     mkfs.vfat -F 32 -n "$BOOT_LABEL" "$BOOT_PART" || error_exit "Failed to format boot partition as FAT32"
+
+    if [[ $FS == btrfs ]]; then
+        mkfs.btrfs -f -L "$ROOT_LABEL" "$ROOT_PART" || error_exit "Failed to format btrfs partition"
+        mkdir -p /mnt
+        mount "$ROOT_PART" /mnt || error_exit "Failed to mount btrfs partition"
+        local SUB
+        for SUB in @ @home @nix @swap; do
+            btrfs subvolume create "/mnt/$SUB" || error_exit "Failed to create subvolume $SUB"
+        done
+        umount /mnt || error_exit "Failed to unmount /mnt"
+        return
+    fi
 
     echo "Formatting $ROOT_PART as ext4 with label $ROOT_LABEL"
     mkfs.ext4 -L "$ROOT_LABEL" "$ROOT_PART" || error_exit "Failed to format root partition as ext4"
@@ -135,6 +164,10 @@ verify_partitions() {
 
     echo "Verifying partition types and labels"
     blkid "$BOOT_PART" | grep -q 'TYPE="vfat"' || error_exit "Boot partition is not FAT32"
+    if [[ $FS == btrfs ]]; then
+        blkid "$ROOT_PART" | grep -q 'TYPE="btrfs"' || error_exit "Root partition is not btrfs"
+        return
+    fi
     blkid "$ROOT_PART" | grep -q 'TYPE="ext4"' || error_exit "Root partition is not ext4"
     blkid "$HOME_PART" | grep -q 'TYPE="ext4"' || error_exit "Home partition is not ext4"
 }
@@ -145,6 +178,19 @@ mount_partitions() {
     local HOME_PART="$3"
 
     echo "Mounting partitions in correct order for installation"
+    mkdir -p /mnt
+
+    if [[ $FS == btrfs ]]; then
+        local ENTRY DIR
+        for ENTRY in @: @home:/home @nix:/nix @swap:/swap; do
+            DIR="/mnt${ENTRY#*:}"
+            mkdir -p "$DIR"
+            mount -o "subvol=${ENTRY%:*},compress=zstd,noatime" "$ROOT_PART" "$DIR" || error_exit "Failed to mount ${ENTRY%:*}"
+        done
+        mkdir -p /mnt/boot
+        mount "$BOOT_PART" /mnt/boot || error_exit "Failed to mount boot partition"
+        return
+    fi
 
     # Mount root partition first
     mount "$ROOT_PART" /mnt || {
@@ -175,6 +221,16 @@ mount_partitions() {
 }
 
 # Main Script
+FS=ext4
+ARGS=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --fs) [[ $# -ge 2 ]] || usage; FS="$2"; shift 2 ;;
+        *) ARGS+=("$1"); shift ;;
+    esac
+done
+set -- "${ARGS[@]}"
+[[ $FS == ext4 || $FS == btrfs ]] || usage
 [[ $# -lt 1 ]] && usage
 DRIVE="$1"
 ACTION="${2:-all}"
@@ -195,6 +251,11 @@ fi
 # Verify drive exists and is a block device
 if [[ ! -b "$DRIVE" ]]; then
     error_exit "Drive $DRIVE does not exist or is not a block device"
+fi
+
+# Check tools before anything destructive.
+if [[ $FS == btrfs ]]; then
+    command -v mkfs.btrfs >/dev/null && command -v btrfs >/dev/null || error_exit "btrfs-progs is not installed"
 fi
 
 confirm_action "$DRIVE"

@@ -6,6 +6,7 @@ Install and configure the system.
 
 ```bash
 sudo sh -c 'curl -sSL https://raw.githubusercontent.com/devswork-in/nix-systems/main/setup.sh | bash -s /dev/nvme0n1 omnix'
+# omnix on btrfs instead of ext4: append --fs btrfs (wipes the disk, back up first)
 ```
 
 Replace `/dev/nvme0n1` with target device and `omnix` with system name.

@@ -2,6 +2,12 @@
 
 let
   offsetFile = /var/lib/nixos/resume-offset;
+  # filefrag reports the wrong physical offset on btrfs.
+  offsetCommand =
+    if config.fileSystems."/".fsType == "btrfs" then
+      ''${pkgs.btrfs-progs}/bin/btrfs inspect-internal map-swapfile -r "$SWAP_FILE"''
+    else
+      ''${pkgs.e2fsprogs}/bin/filefrag -v "$SWAP_FILE" | ${pkgs.gawk}/bin/awk '{if($1=="0:"){print $4}}' | ${pkgs.gnused}/bin/sed 's/\.\.//' '';
   # Safely read file, handling missing/empty cases
   fileContent = if builtins.pathExists offsetFile then builtins.readFile offsetFile else "";
   # Remove whitespace/newlines which might break verification
@@ -23,7 +29,6 @@ let
 in
 {
   boot = {
-    resumeDevice = "/dev/nvme0n1p3";
     kernelParams = [
       "resume_offset=${toString resumeOffset}"
       "zswap.enabled=0"
@@ -149,7 +154,7 @@ in
         ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$OFFSET_FILE")"
         
         # Calculate offset using absolute paths
-        ACTUAL_OFFSET=$(${pkgs.e2fsprogs}/bin/filefrag -v "$SWAP_FILE" | ${pkgs.gawk}/bin/awk '{if($1=="0:"){print $4}}' | ${pkgs.gnused}/bin/sed 's/\.\.//')
+        ACTUAL_OFFSET=$(${offsetCommand})
         
         if [ -z "$ACTUAL_OFFSET" ]; then
             echo "Error: Failed to calculate swapfile offset"
@@ -160,7 +165,7 @@ in
            # If file doesn't exist, create it and warn to rebuild
            echo "$ACTUAL_OFFSET" > "$OFFSET_FILE"
            echo "Created new resume-offset file at $OFFSET_FILE."
-           echo "Please run 'nixos-rebuild switch --flake .#omnix --impure' to apply the new kernel parameter."
+           echo "Please run 'sysrebuild' to apply the new kernel parameter."
            ${pkgs.coreutils}/bin/chown ${userConfig.user.name}:users "$OFFSET_FILE"
            ${pkgs.coreutils}/bin/chmod 644 "$OFFSET_FILE"
            exit 0
@@ -172,7 +177,7 @@ in
           echo "Updating resume offset from $CURRENT_STORED to $ACTUAL_OFFSET"
           echo "$ACTUAL_OFFSET" > "$OFFSET_FILE"
           echo "WARNING: $SWAP_FILE offset has changed and resume-offset was updated."
-          echo "Please run 'nixos-rebuild switch --flake .#omnix --impure' to apply the new kernel parameter."
+          echo "Please run 'sysrebuild' to apply the new kernel parameter."
         fi
         
         # Ensure user can read the file

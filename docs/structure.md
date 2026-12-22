@@ -56,7 +56,7 @@ Repository architecture.
 
 - `configuration.nix` - system settings
 - `hardware.nix` - hardware config
-- `fileSystems.nix` - mounts
+- `fileSystems.nix` - mounts (omnix: `filesystems/ext4.nix` and `btrfs.nix`, outputs `omnix` and `omnix-btrfs`)
 - Additional files (hibernation.nix, ollama.nix, etc.)
 
 ### Config Files

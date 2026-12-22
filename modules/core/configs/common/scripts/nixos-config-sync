@@ -5,7 +5,7 @@ set -euo pipefail
 
 CACHE_FILE="${XDG_CACHE_HOME:-$HOME/.cache}/nix-systems-repo"
 HOSTNAME="${NIX_SYSTEM:-$(hostname)}"
-TARGET_CONFIG="hosts/${HOSTNAME}"
+TARGET_CONFIG="hosts/${HOSTNAME%-btrfs}" # omnix-btrfs shares hosts/omnix
 
 # Validate cached repo path
 validate_repo() {

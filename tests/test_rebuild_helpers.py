@@ -25,6 +25,7 @@ class RebuildHelpersTest(unittest.TestCase):
                         HOME=str(self.root), XDG_CACHE_HOME=str(self.root / "cache"),
                         NIX_SYSTEM="omnix", TEST_REPO=str(self.repo), TEST_LOG=str(self.log))
         self.helper("hostname", 'echo omnix\n')
+        self.helper("findmnt", 'echo ext4\n')
         (self.root / "nixos-config-sync").write_text('printf "%s\\n" "$TEST_REPO"\n')
         self.helper("sudo", '''printf '%s\\n' "$*" >> "$TEST_LOG"
 case "$*" in
@@ -58,6 +59,13 @@ esac
             f"ln -sfnT -- {self.repo} {self.target}",
             "systemctl restart nix-repo-sync.service",
         ])
+
+    def test_btrfs_root_selects_btrfs_output(self):
+        del self.env["NIX_SYSTEM"]
+        self.helper("findmnt", 'echo btrfs\n')
+        result = self.run_script("sysrebuild")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(f"--flake {self.repo}#omnix-btrfs ", self.commands()[0])
 
     def test_failed_switch_does_not_relink_or_sync(self):
         self.env["BUILD_STATUS"] = "42"

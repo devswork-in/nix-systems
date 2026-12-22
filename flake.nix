@@ -142,6 +142,20 @@
         userConfig = phoenixVmUserConfig;
       };
 
+      # Same machine, one output per disk layout.
+      mkOmnix = filesystem:
+        mkDesktopSystem {
+          system = "x86_64-linux";
+          hostname = "omnix";
+          modules = [
+            ./hosts/omnix/configuration.nix
+            filesystem
+            ./modules/desktop-utils/default.nix
+            inputs.nix-snapd.nixosModules.default
+            nix-repo-sync.nixosModules.default
+          ];
+        };
+
       phoenixModules = [
         inputs.llm-gateway.nixosModules.default
         ./hosts/phoenix
@@ -176,16 +190,8 @@
           modules = phoenixModules;
         };
 
-        omnix = mkDesktopSystem {
-          system = "x86_64-linux";
-          hostname = "omnix";
-          modules = [
-            ./hosts/omnix/configuration.nix
-            ./modules/desktop-utils/default.nix
-            inputs.nix-snapd.nixosModules.default
-            nix-repo-sync.nixosModules.default
-          ];
-        };
+        omnix = mkOmnix ./hosts/omnix/filesystems/ext4.nix;
+        omnix-btrfs = mkOmnix ./hosts/omnix/filesystems/btrfs.nix;
 
         blade = mkSystem {
           system = "x86_64-linux";
