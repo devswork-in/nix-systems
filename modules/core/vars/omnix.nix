@@ -1,4 +1,7 @@
 { config, pkgs, ... }: {
+  # Let external Vulkan loaders discover NixOS graphics drivers.
+  environment.sessionVariables.XDG_DATA_DIRS = [ "/run/opengl-driver/share" ];
+
   environment.variables = {
     # VA-API driver for video acceleration (hardware decode/encode)
     LIBVA_DRIVER_NAME = "radeonsi";
