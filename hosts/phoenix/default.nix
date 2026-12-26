@@ -59,6 +59,65 @@
     bind -n F12 detach-client
   '';
 
+  # Auto-spawn remote-control agents in tmux session `main` + codex daemon at boot (linger is enabled).
+  systemd.user.services.agent-rc-tmux = let
+    startAgentRc = pkgs.writeShellScript "agent-rc-bootstrap" ''
+      set -euo pipefail
+      agent_path="$HOME/.local/bin:$HOME/.npm-global/bin:$HOME/.bun/bin:/run/wrappers/bin:$HOME/.nix-profile/bin:/nix/profile/bin:$HOME/.local/state/nix/profile/bin:/etc/profiles/per-user/$USER/bin:/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin"
+      export PATH="$agent_path:$PATH"
+
+      # Bounded wait for DNS on boot before spawning remote-control sessions.
+      for _ in $(seq 1 20); do
+        getent hosts api.anthropic.com >/dev/null 2>&1 && break
+        sleep 1
+      done
+
+      ensure_window() {
+        local name="$1"
+        local cmd="$2"
+        local shell_cmd="exec fish"
+        if [ -n "$cmd" ]; then
+          shell_cmd="$cmd; exec fish"
+        fi
+        if ! tmux has-session -t =main 2>/dev/null; then
+          tmux new-session -d -s main -n "$name" "$shell_cmd"
+          tmux set-environment -t =main PATH "$agent_path"
+          return
+        fi
+        if ! tmux list-windows -t =main -F '#{window_name}' | grep -Fx "$name" >/dev/null; then
+          tmux new-window -d -t =main -n "$name" "$shell_cmd"
+        fi
+      }
+
+      if [ -x "$HOME/.local/bin/claude" ]; then
+        ensure_window claude "'$HOME/.local/bin/claude' remote-control"
+      fi
+      for p in agy1 agy2 agy3 agy4; do
+        if [ -x "$HOME/.local/bin/$p" ]; then
+          ensure_window "$p" "'$HOME/.local/bin/$p' --remote-control"
+        fi
+      done
+      ensure_window shell ""
+
+      if command -v codex >/dev/null 2>&1; then
+        codex app-server daemon start || true
+      fi
+    '';
+  in {
+    description = "Start remote-control agents in tmux and codex app-server daemon";
+    wantedBy = [ "default.target" ];
+    restartIfChanged = false;
+    stopIfChanged = false;
+    path = with pkgs; [ tmux bubblewrap coreutils fish gnugrep glibc.bin ];
+    unitConfig.ConditionUser = userConfig.user.name;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Environment = "TMUX_TMPDIR=%t";
+      ExecStart = startAgentRc;
+    };
+  };
+
   # Other dotfiles remain manually managed on this host.
   services.nix-repo-sync.enable = lib.mkForce false;
   systemd.timers.nix-repo-sync.wantedBy = lib.mkForce [ ];
