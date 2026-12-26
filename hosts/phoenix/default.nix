@@ -11,8 +11,8 @@
 
   networking.hostName = "phoenix";
 
-  # No x86 emulation needed on this server.
-  boot.binfmt.emulatedSystems = lib.mkForce [];
+  # Required for x86_64 Android SDK tools (aapt2, aidl, zipalign) in soma and tx builds.
+  boot.binfmt.emulatedSystems = lib.mkIf (pkgs.stdenv.hostPlatform.system == "aarch64-linux") [ "x86_64-linux" ];
 
   # Docker is not needed; the gateway runs as native systemd services.
   virtualisation.docker.enable = lib.mkForce false;
@@ -30,10 +30,10 @@
     min-free = 8 * 1024 * 1024 * 1024;
     max-free = 15 * 1024 * 1024 * 1024;
     max-jobs = 2;
-    cores = 2;
+    cores = 0;
   };
 
-  # Cap crash dumps on the 45 GiB root filesystem.
+  # Cap crash dumps on the 97 GiB root filesystem.
   systemd.coredump.settings.Coredump.MaxUse = lib.mkForce "256M";
 
   # Keep tmux reproducible without enabling the full dotfile sync service.
