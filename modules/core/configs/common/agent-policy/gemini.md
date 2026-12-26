@@ -38,7 +38,7 @@
 
 - Post-hibernate scroll breakage in Niri is recurring.
 - Prefer generic names for shared tooling and specific paths for roadmap content.
-- Kitty is the primary terminal; awrit is used for in-terminal web browsing.
+- Kitty is the primary terminal; lumek is used for in-terminal web browsing.
 
 ## Replies
 

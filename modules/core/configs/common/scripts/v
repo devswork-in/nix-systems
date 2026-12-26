@@ -17,8 +17,8 @@ esac
 # 1. URL handling
 case "$1" in
     http://*|https://*)
-        if command -v awrit >/dev/null 2>&1; then
-            awrit "$1" >/dev/null 2>&1 &
+        if command -v lumek >/dev/null 2>&1; then
+            lumek "$1" >/dev/null 2>&1 &
         else
             xdg-open "$1" >/dev/null 2>&1 &
         fi

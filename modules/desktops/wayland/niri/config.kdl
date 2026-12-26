@@ -171,7 +171,7 @@ layout {
 binds {
     // Mod key (Super/Windows key)
     Mod+Shift+Return { spawn "kitty"; }
-    Mod+Return { spawn "kitty" "sh" "-c" "kitty @ set-spacing --match=recent:0 padding=0; awrit --remote-debugging-port=9222"; }
+    Mod+Return { spawn "kitty" "sh" "-c" "kitty @ set-spacing --match=recent:0 padding=0; lumek --debug-port=9222"; }
 
     // Window switching (Alt+Tab) - cycles through columns with wrap-around
     Alt+Tab { focus-column-right-or-first; }
@@ -181,7 +181,7 @@ binds {
     Mod+Slash { spawn "sh" "-c" "walker"; }
     Mod+C { spawn "sh" "-c" "walker -m clipboard"; }
 
-    // Launch/resume active growth track (awrit + AI split)
+    // Launch/resume active growth track (lumek + AI split)
     Alt+Shift+Return { spawn "kitty" "--directory" "~/roadmaps" "bin/goal"; }
 
     // Roadmap manager (floating panel)
@@ -209,8 +209,8 @@ binds {
     // Toggle waybar (respawn if killed)
     Mod+B { spawn "sh" "-c" "if pkill -0 -x .waybar-wrapped 2>/dev/null || pkill -0 -x waybar 2>/dev/null; then pkill -SIGUSR1 waybar; else waybar & fi"; }
 
-    // Open awrite in kitty vsplit
-    Mod+Shift+B { spawn "kitty" "sh" "-c" "kitty @ set-spacing --match=recent:0 padding=0; awrit --remote-debugging-port=9222"; }
+    // Open lumek in kitty vsplit
+    Mod+Shift+B { spawn "kitty" "sh" "-c" "kitty @ set-spacing --match=recent:0 padding=0; lumek --debug-port=9222"; }
 
     Mod+Shift+H { move-column-left; }
     Mod+Shift+L { move-column-right; }
