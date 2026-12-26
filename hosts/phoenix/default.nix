@@ -36,13 +36,6 @@
   # Cap crash dumps on the 45 GiB root filesystem.
   systemd.coredump.settings.Coredump.MaxUse = lib.mkForce "256M";
 
-  # Keep only 3 generations; GC weekly.
-  nix.gc = {
-    automatic = true;
-    dates = "weekly";
-    options = "--delete-older-than 3d";
-  };
-
   # Keep tmux reproducible without enabling the full dotfile sync service.
   systemd.tmpfiles.rules = [
     "L+ ${config.users.users.${userConfig.user.name}.home}/.tmux.conf - - - - ${../../modules/core/configs/common/tmux.conf}"
@@ -83,5 +76,5 @@
   };
 
   # Extend module defaults: overriding them removes essential login/system tools.
-  environment.systemPackages = with pkgs; [ just ];
+  environment.systemPackages = with pkgs; [ just lazygit gnumake ];
 }
