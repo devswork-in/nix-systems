@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Check recent OCI costs and Block Storage SKUs via usage-api."""
+
+import configparser
+import datetime
+import json
+import os
+import subprocess
+import sys
+
+
+def main() -> int:
+    days = int(sys.argv[1]) if len(sys.argv) > 1 else 7
+    if days < 1:
+        sys.exit("days must be >= 1")
+
+    check = subprocess.run(
+        ["oci", "session", "validate", "--local", "--auth", "security_token"],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if check.returncode != 0:
+        print("OCI session expired. Run: oci session authenticate", file=sys.stderr)
+        return 1
+
+    cfg = configparser.ConfigParser()
+    cfg.read(os.path.expanduser("~/.oci/config"))
+    tid = cfg["DEFAULT"]["tenancy"]
+
+    end = datetime.datetime.now(datetime.timezone.utc).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    start = end - datetime.timedelta(days=days)
+
+    res = subprocess.run(
+        [
+            "oci",
+            "--auth",
+            "security_token",
+            "usage-api",
+            "usage-summary",
+            "request-summarized-usages",
+            "--tenant-id",
+            tid,
+            "--time-usage-started",
+            start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "--time-usage-ended",
+            end.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "--granularity",
+            "DAILY",
+            "--query-type",
+            "COST",
+            "--group-by",
+            '["service","skuPartNumber","skuName"]',
+        ],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if res.returncode != 0:
+        print(res.stderr.strip(), file=sys.stderr)
+        return res.returncode
+
+    items = json.loads(res.stdout)["data"]["items"]
+    nonzero = []
+    for item in sorted(items, key=lambda x: x.get("time-usage-started", "")):
+        cost = item.get("computed-amount") or 0
+        service = item.get("service") or ""
+        if cost != 0:
+            nonzero.append(item)
+        if cost != 0 or "block" in service.lower():
+            print(
+                f"{item['time-usage-started'][:10]}  "
+                f"{item.get('sku-part-number', '-'):<8} "
+                f"{item.get('sku-name', '-'):<32} "
+                f"qty={item.get('computed-quantity', 0):<10.3f} "
+                f"cost={cost} {item.get('currency') or ''}".rstrip()
+            )
+
+    if nonzero:
+        print(f"WARN: {len(nonzero)} nonzero row(s) in last {days}d")
+        return 2
+    print(f"OK: 0.0 total across {len(items)} row(s) ({start:%Y-%m-%d}..{end:%Y-%m-%d} UTC)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
